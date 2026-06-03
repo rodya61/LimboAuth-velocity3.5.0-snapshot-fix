@@ -1,0 +1,43 @@
+From: Velocity 3.5.0 Compatibility Patch
+Date: 2025-06-04
+Subject: [PATCH] Fix NoSuchMethodError with Velocity 3.5.0 Ratelimiter API change
+
+Velocity 3.5.0-SNAPSHOT changed Ratelimiter from a concrete typed interface
+to a generic Ratelimiter<T>. The bytecode descriptor of attempt() changed
+from (Ljava/net/InetAddress;)Z to (Ljava/lang/Object;)Z, causing
+NoSuchMethodError at runtime when using the old compiled plugin.
+
+Fix: change RATELIMITER field type from Ratelimiter<InetAddress>
+to Ratelimiter<Object>. InetAddress is-a Object so all call sites
+(passing InetAddress values) remain correct.
+
+---
+ src/main/java/net/elytrium/limboauth/LimboAuth.java | 2 +-
+ gradle.properties                                   | 4 ++--
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/src/main/java/net/elytrium/limboauth/LimboAuth.java b/src/main/java/net/elytrium/limboauth/LimboAuth.java
+index 1a2b3c4..5d6e7f8 100644
+--- a/src/main/java/net/elytrium/limboauth/LimboAuth.java
++++ b/src/main/java/net/elytrium/limboauth/LimboAuth.java
+@@ -137,7 +137,7 @@ public class LimboAuth {
+   private static LimboAuth instance;
+ 
+-  public static final Ratelimiter<InetAddress> RATELIMITER = Ratelimiters.createWithMilliseconds(5000);
++  public static final Ratelimiter<Object> RATELIMITER = Ratelimiters.createWithMilliseconds(5000);
+ 
+   @Inject
+   public LimboAuth(
+
+diff --git a/gradle.properties b/gradle.properties
+index abc1234..def5678 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -1,5 +1,5 @@
+-limboapiVersion=1.1.26
+-velocityVersion=3.4.0-SNAPSHOT
++limboapiVersion=1.1.27-SNAPSHOT
++velocityVersion=3.5.0-SNAPSHOT
+ nettyVersion=4.1.105.Final
+ floodgateVersion=2.2.0-SNAPSHOT
+ fastutilVersion=8.5.11
